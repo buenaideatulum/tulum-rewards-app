@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tulum Rewards - Explora y Gana</title>
+    <link rel="manifest" href="data:application/json,{%22name%22:%22Tulum%20Rewards%22,%22short_name%22:%22TulumRewards%22,%22display%22:%22standalone%22,%22background_color%22:%22%23667eea%22,%22theme_color%22:%22%23667eea%22}">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/leaflet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/leaflet.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow-x: hidden;
+            height: 100vh;
+        }
+
+        /* PWA Install Banner */
+        .install-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            padding: 10px 20px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 9999;
+            font-size: 14px;
+        }
+
+        .install-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #2196F3, #21CBF3);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            color: white;
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .app-logo {
+            font-size: 4em;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+        }
+
+        .login-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            padding: 18px;
+            margin: 12px 0;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .google-btn {
+            background: linear-gradient(135deg, #db4437, #c23321);
+            color: white;
+        }
+
+        .facebook-btn {
+            background: linear-gradient(135deg, #3b5998, #2d4373);
+            color: white;
+        }
+
+        .guest-btn {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .login-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .login-btn:active {
+            transform: translateY(-1px);
+        }
+
+        /* Main App */
+        .app-container {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .user-details h4 {
+            margin: 0;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .user-details p {
+            margin: 2px 0 0 0;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .points-display {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+            50% { box-shadow: 0 6px 25px rgba(245, 87, 108, 0.4); }
+            100% { box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        }
+
+        /* Map Container */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .custom-marker {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #FF6B6B, #4ECDC4);
+            border: 4px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            animation: bounce 2s infinite;
+        }
+
+        .custom-marker:hover {
+            transform: scale(1.2);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-8px); }
+            60% { transform: translateY(-4px); }
+        }
+
+        /* Bottom Menu */
+        .bottom-menu {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            display: flex;
+            justify-content: space-around;
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            padding: 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: #666;
+            font-size: 12px;
+            font-weight: 500;
+            min-width: 60px;
+        }
+
+        .menu-btn.active,
+        .menu-btn:hover {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .menu-icon {
+            font-size: 24px;
+        }
+
+        /* Place Card Modal */
+        .place-card {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 25px 25px 0 0;
+            padding: 30px;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .place-card.show {
+            bottom: 0;
+        }
+
+        .card-handle {
+            width: 40px;
+            height: 4px;
+            background: #ddd;
+            border-radius: 2px;
+            margin: 0 auto 20px auto;
+        }
+
+        .place-image {
+            width: 100%;
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .place-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .place-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .place-description {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .action-btn {
+            padding: 16px;
+            border: none;
+            border-radius: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .navigate-btn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .scan-btn {
+            background: linear-gradient(135deg, #FF9800, #F57C00);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
+        }
+
+        .close-btn {
+            background: #f5f5f5;
+            color: #666;
+            grid-column: 1 / -1;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        /* QR Scanner Modal */
+        .qr-scanner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+
+        .scanner-container {
+            width: 320px;
+            height: 320px;
+            border: 4px solid #4CAF50;
+            border-radius: 25px;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .scanner-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 3px solid #4CAF50;
+            border-radius: 10px;
+            animation: scan 2s infinite;
+        }
+
+        @keyframes scan {
+            0% { border-color: #4CAF50; }
+            50% { border-color: #81C784; }
+            100% { border-color: #4CAF50; }
+        }
+
+        .scanner-title {
+            color: white;
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .close-scanner {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 18px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Rewards Screen */
+        .rewards-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: white;
+            display: none;
+            flex-direction: column;
+            z-index: 1500;
+        }
+
+        .rewards-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .rewards-header h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .rewards-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .reward-item {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 25px;
+            margin: 15px 0;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .reward-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        }
+
+        .reward-info h3 {
+            margin-bottom: 8px;
+            font-size: 18px;
+            color: #333;
+        }
+
+        .reward-info p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .reward-cost {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.3);
+        }
+
+        .claim-btn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .claim-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .claim-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 25px 35px;
+            border-radius: 20px;
+            z-index: 3000;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 30px 20px;
+            }
+            
+            .place-title {
+                font-size: 24px;
+            }
+            
+            .scanner-container {
+                width: 280px;
+                height: 280px;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- PWA Install Banner -->
+    <div class="install-banner" id="installBanner">
+        <span>📱 ¡Instala Tulum Rewards en tu dispositivo!</span>
+        <button class="install-btn" onclick="installApp()">Instalar</button>
+    </div>
+
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <div class="app-logo">🏛️</div>
+            <h1>Tulum Rewards</h1>
+            <p style="margin: 20px 0; opacity: 0.9; line-height: 1.6;">
+                Explora lugares increíbles de Tulum y gana puntos canjeables por productos y descuentos reales
+            </p>
+            
+            <button class="login-btn google-btn" onclick="loginWithGoogle()">
+                <span>📧</span>
+                <span>Continuar con Google</span>
+                <div class="loading" id="googleLoading" style="display: none;"></div>
+            </button>
+            
+            <button class="login-btn facebook-btn" onclick="loginWithFacebook()">
+                <span>📘</span>
+                <span>Continuar con Facebook</span>
+                <div class="loading" id="facebookLoading" style="display: none;"></div>
+            </button>
+
+            <button class="login-btn guest-btn" onclick="loginAsGuest()">
+                <span>👤</span>
+                <span>Continuar como invitado</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <!-- Header -->
+        <div class="header">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-details">
+                    <h4 id="userName">Usuario</h4>
+                    <p id="userLevel">Explorador Novato</p>
+                </div>
+            </div>
+            <div class="points-display">
+                💎 <span id="userPoints">0</span>
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div class="map-container">
+            <div id="map"></div>
+        </div>
+
+        <!-- Bottom Menu -->
+        <div class="bottom-menu">
+            <button class="menu-btn active" onclick="showMap()">
+                <div class="menu-icon">🗺️</div>
+                <div>Explorar</div>
+            </button>
+            <button class="menu-btn" onclick="openScanner()">
+                <div class="menu-icon">📱</div>
+                <div>Escanear</div>
+            </button>
+            <button class="menu-btn" onclick="showRewards()">
+                <div class="menu-icon">🎁</div>
+                <div>Premios</div>
+            </button>
+            <button class="menu-btn" onclick="showProfile()">
+                <div class="menu-icon">👤</div>
+                <div>Perfil</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Place Card Modal -->
+    <div class="place-card" id="placeCard">
+        <div class="card-handle"></div>
+        <div class="place-image" id="placeImage">
+            <div class="place-badge" id="placeBadge">+50 puntos</div>
+        </div>
+        <div class="place-title" id="placeTitle">Nombre del Lugar</div>
+        <div class="place-description" id="placeDescription">Descripción del lugar...</div>
+        
+        <div class="action-buttons">
+            <button class="action-btn navigate-btn" onclick="navigateToPlace()">
+                🧭 Navegar
+            </button>
+            <button class="action-btn scan-btn" onclick="openScanner()">
+                📱 Escanear QR
+            </button>
+            <button class="action-btn close-btn" onclick="closePlaceCard()">
+                Cerrar
+            </button>
+        </div>
+    </div>
+
+    <!-- QR Scanner -->
+    <div class="qr-scanner" id="qrScanner">
+        <button class="close-scanner" onclick="closeScanner()">✕</button>
+        <div class="scanner-title">🔍 Escanea el QR del negocio</div>
+        <div class="scanner-container">
+            <div class="scanner-overlay"></div>
+            <div style="z-index: 10;">
+                <div style="font-size: 40px; margin-bottom: 15px;">📷</div>
+                <p>Apunta la cámara al código QR</p>
+                <br>
+                <button class="action-btn scan-btn" onclick="simulateQRScan()" style="background: rgba(255,255,255,0.2); border: 2px solid white;">
+                    ✨ Simular Escaneo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rewards Screen -->
+    <div class="rewards-screen" id="rewardsScreen">
+        <div class="rewards-header">
+            <button class="close-scanner" onclick="hideRewards()">✕</button>
+            <h2>🎁 Tienda de Recompensas</h2>
+            <p>Canjea tus puntos por increíbles premios</p>
+        </div>
+        <div class="rewards-content">
+            <div class="reward-item">
+                <div class="reward-info">
+                    <h3>☕ Café Premium Gratis</h3>
+                    <p>Café artesanal en Café Tulum + cookie</p>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <div class="reward-cost">50 💎</div>
+                    <button class="claim-btn" onclick="claimReward(50, 'Café Premium')">Canjear</button>
+                </div>
+            </div>
+            
+            <div class="reward-item">
+                <div class="reward-info">
+                    <h3>🌮 Combo Tacos Auténticos</h3>
+                    <p>3 tacos + bebida en Taquería Maya Authentic</p>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <div class="reward-cost">100 💎</div>
+                    <button class="claim-btn" onclick="claimReward(100, 'Combo Tacos')">Canjear</button>
+                </div>
+            </div>
+            
+            <div class="reward-item">
+                <div class="reward-info">
+                    <h3>🏖️ Descuento Beach Club</h3>
+                    <p>30% descuento en Papaya Playa Project</p>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <div class="reward-cost">150 💎</div>
+                    <button class="claim-btn" onclick="claimReward(150, 'Descuento Beach Club')">Canjear</button>
+                </div>
+            </div>
+            
+            <div class="reward-item">
+                <div class="reward-info">
+                    <h3>🏛️ Tour Ruinas VIP</h3>
+                    <p>Tour privado con guía certificado + transporte</p>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <div class="reward-cost">300 💎</div>
+                    <button class="claim-btn" onclick="claimReward(300, 'Tour VIP')">Canjear</button>
+                </div>
+            </div>
+            
+            <div class="reward-item">
+                <div class="reward-info">
+                    <h3>🛍️ Artesanías Locales</h3>
+                    <p>50% descuento en Mercado de Artesanías</p>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <div class="reward-cost">120 💎</div>
+                    <button class="claim-btn" onclick="claimReward(120, 'Artesanías')">Canjear</button>
+                </div>
+            </div>
+
+            <div class="reward-item">
+                <div class="reward-info">
+                    <h3>🌊 Snorkel en Cenote</h3>
+                    <p>Experiencia completa en Cenote Dos Ojos</p>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <div class="reward-cost">250 💎</div>
+                    <button class="claim-btn" onclick="claimReward(250, 'Snorkel Cenote')">Canjear</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced User Data with persistence
+        let userData = {
+            name: '',
+            email: '',
+            points: 0,
+            avatar: '',
+            level: 'Explorador Novato',
+            visitedPlaces: [],
+            claimedRewards: []
+        };
+
+        // Enhanced Places data with more details
+        const places = [
+            {
+                id: 1,
+                name: "Ruinas de Tulum",
+                lat: 20.2149,
+                lng: -87.4286,
+                description: "Antigua ciudad maya con vistas espectaculares al Mar Caribe. Explora la historia prehispánica con el océano turquesa como telón de fondo. Horario: 8:00 - 17:00.",
+                image: "linear-gradient(45deg, #8B4513, #DEB887), url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><text y=\".9em\" font-size=\"60\">🏛️</text></svg>')",
+                points: 75,
+                category: "Histórico",
+                difficulty: "Fácil",
+                timeNeeded: "Todo el día"
+            },
+            {
+                id: 3,
+                name: "Cenote Dos Ojos",
+                lat: 20.2226,
+                lng: -87.3906,
+                description: "Sistema de cenotes interconectados perfecto para snorkel y buceo. Aguas cristalinas con increíbles formaciones de estalactitas y estalagmitas.",
+                image: "linear-gradient(45deg, #4169E1, #6495ED)",
+                points: 60,
+                category: "Cenote",
+                difficulty: "Intermedio",
+                timeNeeded: "3-4 horas"
+            },
+            {
+                id: 4,
+                name: "Pueblo de Tulum",
+                lat: 20.2103,
+                lng: -87.4635,
+                description: "Corazón cultural de Tulum con restaurantes auténticos, tiendas locales y vida nocturna. Perfecto para conocer la cultura maya contemporánea.",
+                image: "linear-gradient(45deg, #FF6347, #FFA500)",
+                points: 35,
+                category: "Cultural",
+                difficulty: "Fácil",
+                timeNeeded: "2-3 horas"
+            },
+            {
+                id: 5,
+                name: "Reserva de Sian Ka'an",
+                lat: 20.1833,
+                lng: -87.4667,
+                description: "Patrimonio Mundial de la UNESCO con increíble biodiversidad. Hogar de manatíes, jaguares y más de 300 especies de aves. Experiencia de ecoturismo única.",
+                image: "linear-gradient(45deg, #228B22, #32CD32)",
+                points: 90,
+                category: "Naturaleza",
+                difficulty: "Avanzado",
+                timeNeeded: "Día completo"
+            },
+            {
+                id: 6,
+                name: "Cenote Gran Cenote",
+                lat: 20.2344,
+                lng: -87.4662,
+                description: "Cenote semicerrado ideal para principiantes en snorkel. Aguas tibias y poca profundidad, perfecto para familias con niños.",
+                image: "linear-gradient(45deg, #20B2AA, #48D1CC)",
+                points: 45,
+                category: "Cenote",
+                difficulty: "Fácil",
+                timeNeeded: "2 horas"
+            }
+        ];
+
+        let currentPlace = null;
+        let map = null;
+        let deferredPrompt = null;
+
+        // PWA Installation
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallBanner();
+        });
+
+        function showInstallBanner() {
+            document.getElementById('installBanner').style.display = 'flex';
+        }
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        showNotification('¡App instalada exitosamente! 🎉');
+                    }
+                    deferredPrompt = null;
+                    document.getElementById('installBanner').style.display = 'none';
+                });
+            }
+        }
+
+        // Enhanced Login Functions
+        function loginWithGoogle() {
+            showLoginLoading('google');
+            
+            // Simulate API call delay
+            setTimeout(() => {
+                userData = {
+                    name: 'Ana Viajera',
+                    email: 'ana.viajera@gmail.com',
+                    points: 125,
+                    avatar: 'A',
+                    level: 'Exploradora Experimentada',
+                    visitedPlaces: [1, 4],
+                    claimedRewards: []
+                };
+                hideLoginLoading('google');
+                showApp();
+                showNotification('¡Bienvenida Ana! 🎉');
+            }, 2000);
+        }
+
+        function loginWithFacebook() {
+            showLoginLoading('facebook');
+            
+            setTimeout(() => {
+                userData = {
+                    name: 'Carlos Explorer',
+                    email: 'carlos.explorer@facebook.com',
+                    points: 85,
+                    avatar: 'C',
+                    level: 'Explorador Aventurero',
+                    visitedPlaces: [2],
+                    claimedRewards: []
+                };
+                hideLoginLoading('facebook');
+                showApp();
+                showNotification('¡Bienvenido Carlos! 🎉');
+            }, 2000);
+        }
+
+        function loginAsGuest() {
+            userData = {
+                name: 'Explorador Invitado',
+                email: 'invitado@tulumrewards.com',
+                points: 0,
+                avatar: '👤',
+                level: 'Explorador Novato',
+                visitedPlaces: [],
+                claimedRewards: []
+            };
+            showApp();
+            showNotification('¡Bienvenido! Crea tu cuenta para guardar tu progreso 📱');
+        }
+
+        function showLoginLoading(provider) {
+            document.getElementById(provider + 'Loading').style.display = 'inline-block';
+        }
+
+        function hideLoginLoading(provider) {
+            document.getElementById(provider + 'Loading').style.display = 'none';
+        }
+
+        function showApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+            
+            updateUserInterface();
+            initMap();
+            saveUserData();
+        }
+
+        function updateUserInterface() {
+            document.getElementById('userName').textContent = userData.name;
+            document.getElementById('userPoints').textContent = userData.points;
+            document.getElementById('userAvatar').textContent = userData.avatar;
+            document.getElementById('userLevel').textContent = userData.level;
+        }
+
+        // Enhanced Map Functions with real Leaflet
+        function initMap() {
+            // Initialize Leaflet map
+            map = L.map('map').setView([20.2114, -87.4286], 13);
+            
+            // Add OpenStreetMap tiles (completely free)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Add custom markers for each place
+            places.forEach(place => {
+                const markerIcon = L.divIcon({
+                    html: `
+                        <div class="custom-marker" data-place-id="${place.id}">
+                            ${getPlaceIcon(place.name)}
+                        </div>
+                    `,
+                    className: 'custom-marker-container',
+                    iconSize: [50, 50],
+                    iconAnchor: [25, 25]
+                });
+
+                const marker = L.marker([place.lat, place.lng], { icon: markerIcon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="text-align: center; padding: 10px;">
+                            <h3>${place.name}</h3>
+                            <p style="margin: 5px 0;">${place.category} • ${place.difficulty}</p>
+                            <p style="color: #4CAF50; font-weight: bold;">+${place.points} puntos</p>
+                        </div>
+                    `)
+                    .on('click', () => showPlaceCard(place));
+            });
+
+            // Add click event to custom markers
+            setTimeout(() => {
+                document.querySelectorAll('.custom-marker').forEach(marker => {
+                    marker.addEventListener('click', (e) => {
+                        const placeId = parseInt(e.target.dataset.placeId);
+                        const place = places.find(p => p.id === placeId);
+                        if (place) showPlaceCard(place);
+                    });
+                });
+            }, 1000);
+        }
+
+        function getPlaceIcon(placeName) {
+            if (placeName.includes('Ruinas')) return '🏛️';
+            if (placeName.includes('Playa')) return '🏖️';
+            if (placeName.includes('Cenote')) return '🌀';
+            if (placeName.includes('Pueblo')) return '🏘️';
+            if (placeName.includes('Reserva')) return '🌿';
+            return '📍';
+        }
+
+        // Enhanced Place Card Functions
+        function showPlaceCard(place) {
+            currentPlace = place;
+            const card = document.getElementById('placeCard');
+            
+            document.getElementById('placeImage').style.background = place.image;
+            document.getElementById('placeTitle').textContent = place.name;
+            document.getElementById('placeDescription').textContent = place.description;
+            document.getElementById('placeBadge').textContent = `+${place.points} puntos`;
+            
+            // Add swipe to close functionality
+            let startY = 0;
+            let currentY = 0;
+            
+            card.addEventListener('touchstart', (e) => {
+                startY = e.touches[0].clientY;
+            });
+            
+            card.addEventListener('touchmove', (e) => {
+                currentY = e.touches[0].clientY;
+                if (currentY > startY) {
+                    const diff = currentY - startY;
+                    card.style.transform = `translateY(${diff}px)`;
+                }
+            });
+            
+            card.addEventListener('touchend', (e) => {
+                const diff = currentY - startY;
+                if (diff > 100) {
+                    closePlaceCard();
+                } else {
+                    card.style.transform = 'translateY(0)';
+                }
+            });
+            
+            card.classList.add('show');
+        }
+
+        function closePlaceCard() {
+            const card = document.getElementById('placeCard');
+            card.style.transform = 'translateY(0)';
+            card.classList.remove('show');
+        }
+
+        function navigateToPlace() {
+            if (currentPlace) {
+                const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${currentPlace.lat},${currentPlace.lng}&destination_place_id=${currentPlace.name}`;
+                
+                if (navigator.share) {
+                    navigator.share({
+                        title: `Navegar a ${currentPlace.name}`,
+                        text: `Ir a ${currentPlace.name} en Tulum`,
+                        url: googleMapsUrl
+                    });
+                } else {
+                    window.open(googleMapsUrl, '_blank');
+                }
+                
+                showNotification(`🧭 Abriendo navegación a ${currentPlace.name}...`);
+                closePlaceCard();
+            }
+        }
+
+        // Enhanced QR Scanner Functions
+        function openScanner() {
+            document.getElementById('qrScanner').style.display = 'flex';
+            
+            // In a real app, you'd initialize camera here
+            // navigator.mediaDevices.getUserMedia({ video: true })...
+        }
+
+        function closeScanner() {
+            document.getElementById('qrScanner').style.display = 'none';
+        }
+
+        function simulateQRScan() {
+            const points = currentPlace ? currentPlace.points : Math.floor(Math.random() * 50) + 25;
+            const businessName = currentPlace ? currentPlace.name : "Negocio Local";
+            
+            // Add points
+            userData.points += points;
+            
+            // Mark place as visited
+            if (currentPlace && !userData.visitedPlaces.includes(currentPlace.id)) {
+                userData.visitedPlaces.push(currentPlace.id);
+            }
+            
+            // Update level based on points
+            updateUserLevel();
+            
+            // Update UI
+            updateUserInterface();
+            saveUserData();
+            
+            closeScanner();
+            closePlaceCard();
+            
+            // Show success animation
+            showQRSuccess(points, businessName);
+        }
+
+        function showQRSuccess(points, businessName) {
+            const notification = document.createElement('div');
+            notification.innerHTML = `
+                <div style="font-size: 3em; margin-bottom: 10px;">🎉</div>
+                <div style="font-size: 1.2em; margin-bottom: 5px;">¡Escaneo Exitoso!</div>
+                <div>+${points} puntos en ${businessName}</div>
+                <div style="margin-top: 10px; font-size: 0.9em; opacity: 0.8;">
+                    Total: ${userData.points} puntos
+                </div>
+            `;
+            notification.className = 'notification';
+            notification.style.background = 'linear-gradient(135deg, #4CAF50, #45a049)';
+            
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 4000);
+        }
+
+        function updateUserLevel() {
+            if (userData.points >= 500) {
+                userData.level = 'Maestro Explorador';
+            } else if (userData.points >= 300) {
+                userData.level = 'Explorador Experto';
+            } else if (userData.points >= 150) {
+                userData.level = 'Explorador Aventurero';
+            } else if (userData.points >= 50) {
+                userData.level = 'Explorador Experimentado';
+            } else {
+                userData.level = 'Explorador Novato';
+            }
+        }
+
+        // Enhanced Menu Functions
+        function showMap() {
+            updateMenuButtons('map');
+            hideRewards();
+        }
+
+        function showRewards() {
+            document.getElementById('rewardsScreen').style.display = 'flex';
+            updateMenuButtons('rewards');
+            updateRewardButtons();
+        }
+
+        function hideRewards() {
+            document.getElementById('rewardsScreen').style.display = 'none';
+        }
+
+        function showProfile() {
+            updateMenuButtons('profile');
+            showProfileInfo();
+        }
+
+        function showProfileInfo() {
+            const profileHTML = `
+                <div class="notification" style="background: linear-gradient(135deg, #667eea, #764ba2); max-width: 350px; padding: 30px;">
+                    <div style="font-size: 2em; margin-bottom: 15px;">${userData.avatar}</div>
+                    <h3>${userData.name}</h3>
+                    <p style="margin: 10px 0;">${userData.level}</p>
+                    <p style="margin: 5px 0;">💎 ${userData.points} puntos</p>
+                    <p style="margin: 5px 0;">📍 ${userData.visitedPlaces.length} lugares visitados</p>
+                    <p style="margin: 5px 0;">🎁 ${userData.claimedRewards.length} recompensas</p>
+                    <div style="margin-top: 15px; font-size: 0.9em; opacity: 0.8;">
+                        ¡Sigue explorando Tulum!
+                    </div>
+                </div>
+            `;
+            
+            const notification = document.createElement('div');
+            notification.innerHTML = profileHTML;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 5000);
+        }
+
+        function updateMenuButtons(active) {
+            const buttons = document.querySelectorAll('.menu-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            switch(active) {
+                case 'rewards':
+                    buttons[2].classList.add('active');
+                    break;
+                case 'profile':
+                    buttons[3].classList.add('active');
+                    break;
+                case 'scanner':
+                    buttons[1].classList.add('active');
+                    break;
+                default:
+                    buttons[0].classList.add('active');
+            }
+        }
+
+        // Enhanced Rewards System
+        function updateRewardButtons() {
+            const claimButtons = document.querySelectorAll('.claim-btn');
+            claimButtons.forEach((btn, index) => {
+                const costs = [50, 100, 150, 300, 120, 250];
+                const canClaim = userData.points >= costs[index];
+                
+                btn.disabled = !canClaim;
+                btn.style.opacity = canClaim ? '1' : '0.5';
+            });
+        }
+
+        function claimReward(cost, rewardName) {
+            if (userData.points >= cost) {
+                userData.points -= cost;
+                userData.claimedRewards.push({
+                    name: rewardName,
+                    date: new Date().toISOString(),
+                    cost: cost
+                });
+                
+                updateUserInterface();
+                updateRewardButtons();
+                saveUserData();
+                
+                showNotification(`🎉 ¡${rewardName} canjeado exitosamente! Te contactaremos pronto.`);
+            } else {
+                showNotification(`❌ Necesitas ${cost - userData.points} puntos más para este premio`);
+            }
+        }
+
+        // Data Persistence
+        function saveUserData() {
+            try {
+                localStorage.setItem('tulumRewardsUser', JSON.stringify(userData));
+            } catch (e) {
+                console.log('LocalStorage no disponible, usando datos en memoria');
+            }
+        }
+
+        function loadUserData() {
+            try {
+                const savedData = localStorage.getItem('tulumRewardsUser');
+                if (savedData) {
+                    userData = { ...userData, ...JSON.parse(savedData) };
+                    return true;
+                }
+            } catch (e) {
+                console.log('Error cargando datos del usuario');
+            }
+            return false;
+        }
+
+        // Utility Functions
+        function showNotification(message) {
+            // Remove any existing notifications
+            const existingNotifications = document.querySelectorAll('.notification');
+            existingNotifications.forEach(notif => {
+                if (document.body.contains(notif)) {
+                    document.body.removeChild(notif);
+                }
+            });
+
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 4000);
+        }
+
+        // Service Worker for PWA functionality
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:application/javascript,console.log("SW loaded")');
+        }
+
+        // Initialize app
+        window.onload = function() {
+            console.log('🏛️ Tulum Rewards App iniciada');
+            
+            // Check for saved user data
+            if (loadUserData() && userData.name && userData.name !== 'Explorador Invitado') {
+                showApp();
+                showNotification(`¡Bienvenido de vuelta, ${userData.name}! 👋`);
+            }
+            
+            // Hide install banner initially
+            document.getElementById('installBanner').style.display = 'none';
+        };
+
+        // Handle app visibility changes
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                // App became visible, refresh data if needed
+                updateUserInterface();
+            }
+        });
+    </script>
+</body>
+</html>il",
+                timeNeeded: "2-3 horas"
+            },
+            {
+                id: 2,
+                name: "Playa Paraíso",
+                lat: 20.1947,
+                lng: -87.4421,
+                description: "Playa de arena blanca y aguas cristalinas perfecta para relajarse. Ideal para fotos de Instagram y disfrutar del sol caribeño. Varios beach clubs disponibles.",
+                image: "linear-gradient(45deg, #00CED1, #87CEEB)",
+                points: 40,
+                category: "Playa",
+                difficulty: "Fác
